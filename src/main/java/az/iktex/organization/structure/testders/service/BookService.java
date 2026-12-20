@@ -5,17 +5,21 @@ import az.iktex.organization.structure.testders.dto.response.BookResponse;
 import az.iktex.organization.structure.testders.entity.Author;
 import az.iktex.organization.structure.testders.entity.AuthorBook;
 import az.iktex.organization.structure.testders.entity.Book;
+import az.iktex.organization.structure.testders.enums.ErrorCode;
+import az.iktex.organization.structure.testders.exception.AlreadyExistsException;
+import az.iktex.organization.structure.testders.exception.NotFoundException;
 import az.iktex.organization.structure.testders.mapper.BookMapper;
 import az.iktex.organization.structure.testders.repository.AuthorBookRepository;
 import az.iktex.organization.structure.testders.repository.AuthorRepository;
 import az.iktex.organization.structure.testders.repository.BookRepository;
 
-import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Service
@@ -33,7 +37,7 @@ public class BookService {
     public BookResponse createBook(BookRequest request) {
 
         if (bookRepository.existsByTitle(request.title())) {
-            throw new IllegalStateException("Bu kitab adı artıq mövcuddur");
+            throw new AlreadyExistsException(ErrorCode.BOOK_ALREADY_EXISTS, request.title());
         }
 
         Book book = bookMapper.toEntity(request);
@@ -48,7 +52,7 @@ public class BookService {
 
         Book book = bookRepository.findByIdWithAuthors(id)
                 .orElseThrow(() ->
-                        new EntityNotFoundException("Kitab tapılmadı"));
+                        new NotFoundException(ErrorCode.BOOK_NOT_FOUND, id));
 
         return bookMapper.toDetailResponse(book);
     }
@@ -66,24 +70,32 @@ public class BookService {
                 bookRepository.findByTitleContainingIgnoreCase(title));
     }
 
+    // Verilmiş qiymətdən ucuz kitabları qiymətə görə sıralayır.
+    public List<BookResponse> getBooksCheaperThan(BigDecimal price) {
+
+        return bookMapper.toResponseList(
+                bookRepository.findByPriceLessThan(
+                        price,
+                        Sort.by(Sort.Direction.ASC, "price")
+                ));
+    }
 
     // Kitab məlumatlarını yeniləyir.
     @Transactional
     public BookResponse updateBook(Long id, BookRequest request) {
 
-        Book book = bookRepository.findById(id)
+        Book book = bookRepository.findByIdWithAuthors(id)
                 .orElseThrow(() ->
-                        new EntityNotFoundException("Kitab tapılmadı"));
+                        new NotFoundException(ErrorCode.BOOK_NOT_FOUND, id));
 
         if (bookRepository.existsByTitle(request.title())
                 && !book.getTitle().equals(request.title())) {
-            throw new IllegalStateException(
-                    "Bu kitab adı başqa kitabda istifadə olunur");
+            throw new AlreadyExistsException(ErrorCode.BOOK_ALREADY_EXISTS, request.title());
         }
 
         bookMapper.updateEntity(request, book);
 
-        return bookMapper.toResponse(book);
+        return bookMapper.toDetailResponse(book);
     }
 
     // Müəllifi kitaba əlavə edir.
@@ -92,15 +104,15 @@ public class BookService {
 
         Book book = bookRepository.findByIdWithAuthors(bookId)
                 .orElseThrow(() ->
-                        new EntityNotFoundException("Kitab tapılmadı"));
+                        new NotFoundException(ErrorCode.BOOK_NOT_FOUND, bookId));
 
         Author author = authorRepository.findById(authorId)
                 .orElseThrow(() ->
-                        new EntityNotFoundException("Müəllif tapılmadı"));
+                        new NotFoundException(ErrorCode.AUTHOR_NOT_FOUND, authorId));
 
         if (authorBookRepository.existsByAuthorIdAndBookId(authorId, bookId)) {
-            throw new IllegalStateException(
-                    "Bu müəllif artıq kitaba əlavə edilib");
+            throw new AlreadyExistsException(
+                    ErrorCode.BOOK_AUTHOR_ALREADY_LINKED, authorId, bookId);
         }
 
         AuthorBook authorBook = new AuthorBook();
@@ -122,8 +134,8 @@ public class BookService {
         AuthorBook authorBook = authorBookRepository
                 .findByAuthorIdAndBookId(authorId, bookId)
                 .orElseThrow(() ->
-                        new EntityNotFoundException(
-                                "Bu müəllif-kitaba əlaqəsi tapılmadı"));
+                        new NotFoundException(
+                                ErrorCode.BOOK_AUTHOR_NOT_LINKED, authorId, bookId));
 
         Book book = authorBook.getBook();
         Author author = authorBook.getAuthor();
@@ -140,7 +152,7 @@ public class BookService {
 
         Book book = bookRepository.findById(id)
                 .orElseThrow(() ->
-                        new EntityNotFoundException("Kitab tapılmadı"));
+                        new NotFoundException(ErrorCode.BOOK_NOT_FOUND, id));
 
         bookRepository.delete(book);
     }
