@@ -27,6 +27,11 @@ databaseChangeLog:
       file: changes/007-create-audit-logs.yaml
       relativeToChangelogFile: true
 
+  # Autentifikasiya və token cədvəlləri
+  - include:
+      file: changes/008-create-auth-tables.yaml
+      relativeToChangelogFile: true
+
   - include:
       file: changes/100-seed-data.yaml
       relativeToChangelogFile: true
