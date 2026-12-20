@@ -9,6 +9,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -21,8 +22,9 @@ public class AuthorController {
 
     private final AuthorService authorService;
 
-    // Yeni müəllif yaradır.
+    // Yeni müəllif yaradır (yalnız ADMIN və ya MANAGER).
     @Operation(summary = "Yeni müəllif yarat", description = "Validasiya xətası olarsa 400 (ERR-1000), müəllif artıq mövcuddursa 409 (ERR-2401) qaytarır")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     @PostMapping
     public ResponseEntity<AuthorResponse> createAuthor(
             @Valid @RequestBody AuthorRequest request) {
@@ -67,8 +69,9 @@ public class AuthorController {
                 authorService.getAuthorsWithoutBooks());
     }
 
-    // Müəllif məlumatlarını yeniləyir.
+    // Müəllif məlumatlarını yeniləyir (yalnız ADMIN və ya MANAGER).
     @Operation(summary = "Müəllif məlumatlarını yenilə", description = "Validasiya xətası olarsa 400 (ERR-1000), tapılmasa 404 (ERR-2400), artıq mövcuddursa 409 (ERR-2401) qaytarır")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     @PutMapping("/{id}")
     public ResponseEntity<AuthorResponse> updateAuthor(
             @PathVariable Long id,
@@ -78,8 +81,9 @@ public class AuthorController {
                 authorService.updateAuthor(id, request));
     }
 
-    // Müəllifi silir.
+    // Müəllifi silir (yalnız ADMIN).
     @Operation(summary = "Müəllifi sil", description = "Tapılmasa 404 (ERR-2400) qaytarır")
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteAuthor(@PathVariable Long id) {
 

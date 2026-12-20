@@ -9,6 +9,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -21,8 +22,9 @@ public class StudentController {
 
     private final StudentService studentService;
 
-    // Yeni tələbə yaradır.
+    // Yeni tələbə yaradır (yalnız ADMIN və ya MANAGER).
     @Operation(summary = "Yeni tələbə yarat", description = "Validasiya xətası olarsa 400 (ERR-1000), tələbə artıq mövcuddursa 409 (ERR-2001) qaytarır")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     @PostMapping
     public ResponseEntity<StudentResponse> createStudent(
             @Valid @RequestBody StudentRequest request) {
@@ -66,8 +68,9 @@ public class StudentController {
                 studentService.getStudentsWithoutCourses());
     }
 
-    // Tələbəni kursa yazır.
+    // Tələbəni kursa yazır (yalnız ADMIN və ya MANAGER).
     @Operation(summary = "Tələbəni kursa yaz", description = "Tələbə tapılmasa 404 (ERR-2000), kurs tapılmasa 404 (ERR-2100), artıq yazılıbsa 409 (ERR-2002) qaytarır")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     @PostMapping("/{studentId}/courses/{courseId}")
     public ResponseEntity<StudentResponse> enrollStudent(
             @PathVariable Long studentId,
@@ -77,8 +80,9 @@ public class StudentController {
                 .body(studentService.enrollStudent(studentId, courseId));
     }
 
-    // Tələbəni kursdan çıxarır.
+    // Tələbəni kursdan çıxarır (yalnız ADMIN).
     @Operation(summary = "Tələbəni kursdan çıxar", description = "Tələbə tapılmasa 404 (ERR-2000), kurs tapılmasa 404 (ERR-2100), qeydiyyat yoxdursa 404 (ERR-2003) qaytarır")
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{studentId}/courses/{courseId}")
     public ResponseEntity<StudentResponse> unenrollStudent(
             @PathVariable Long studentId,
@@ -88,8 +92,9 @@ public class StudentController {
                 studentService.unenrollStudent(studentId, courseId));
     }
 
-    // Tələbə məlumatlarını yeniləyir.
+    // Tələbə məlumatlarını yeniləyir (yalnız ADMIN və ya MANAGER).
     @Operation(summary = "Tələbə məlumatlarını yenilə", description = "Validasiya xətası olarsa 400 (ERR-1000), tapılmasa 404 (ERR-2000), artıq mövcuddursa 409 (ERR-2001) qaytarır")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     @PutMapping("/{id}")
     public ResponseEntity<StudentResponse> updateStudent(
             @PathVariable Long id,
@@ -109,8 +114,9 @@ public class StudentController {
                 studentService.countStudentCourses(id));
     }
 
-    // Tələbəni silir.
+    // Tələbəni silir (yalnız ADMIN).
     @Operation(summary = "Tələbəni sil", description = "Tapılmasa 404 (ERR-2000) qaytarır")
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteStudent(@PathVariable Long id) {
 
