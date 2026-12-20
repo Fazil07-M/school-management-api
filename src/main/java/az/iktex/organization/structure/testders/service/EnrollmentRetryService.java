@@ -1,11 +1,7 @@
 package az.iktex.organization.structure.testders.service;
 
 import az.iktex.organization.structure.testders.dto.response.StudentResponse;
-import az.iktex.organization.structure.testders.enums.ErrorCode;
-import az.iktex.organization.structure.testders.exception.BusinessException;
-
 import lombok.RequiredArgsConstructor;
-
 import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -34,6 +30,8 @@ public class EnrollmentRetryService {
         transactionTemplate.setPropagationBehavior(
                 TransactionDefinition.PROPAGATION_REQUIRES_NEW);
 
+        PessimisticLockingFailureException lastException = null;
+
         for (int attempt = 1; attempt <= 3; attempt++) {
 
             try {
@@ -48,12 +46,10 @@ public class EnrollmentRetryService {
                 System.out.println(
                         "TRANSACTION CONFLICT: attempt " + attempt);
 
-                if (attempt == 3) {
-                    throw ex;
-                }
+                lastException = ex;
             }
         }
 
-        throw new BusinessException(ErrorCode.INTERNAL_ERROR);
+        throw lastException;
     }
 }
