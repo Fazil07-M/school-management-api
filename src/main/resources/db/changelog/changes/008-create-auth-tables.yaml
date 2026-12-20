@@ -1,0 +1,264 @@
+databaseChangeLog:
+  # accounts cədvəlinin yaradılması (istifadəçilər və rollar)
+  - changeSet:
+      id: 008-create-accounts-table
+      author: fazil
+      changes:
+        - createTable:
+            tableName: accounts
+            columns:
+              - column:
+                  name: id
+                  type: BIGSERIAL
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: username
+                  type: VARCHAR(100)
+                  constraints:
+                    nullable: false
+                    unique: true
+              - column:
+                  name: email
+                  type: VARCHAR(150)
+                  constraints:
+                    nullable: false
+                    unique: true
+              - column:
+                  name: password
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: role
+                  type: VARCHAR(30)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: enabled
+                  type: BOOLEAN
+                  defaultValueBoolean: true
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+
+  # auth_tokens cədvəlinin yaradılması (refresh tokenlərin saxlanması və rotasiyası)
+  - changeSet:
+      id: 008-create-auth-tokens-table
+      author: fazil
+      changes:
+        - createTable:
+            tableName: auth_tokens
+            columns:
+              - column:
+                  name: id
+                  type: BIGSERIAL
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: account_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_auth_tokens_account
+                    references: accounts(id)
+                    deleteCascade: true
+              - column:
+                  name: jti
+                  type: VARCHAR(100)
+                  constraints:
+                    nullable: false
+                    unique: true
+              - column:
+                  name: family_id
+                  type: VARCHAR(100)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: token_type
+                  type: VARCHAR(30)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: revoked
+                  type: BOOLEAN
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+              - column:
+                  name: expires_at
+                  type: TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+        - createIndex:
+            tableName: auth_tokens
+            indexName: idx_auth_tokens_account_id
+            columns:
+              - column:
+                  name: account_id
+        - createIndex:
+            tableName: auth_tokens
+            indexName: idx_auth_tokens_family_id
+            columns:
+              - column:
+                  name: family_id
+
+  # token_blacklist cədvəlinin yaradılması (ləğv edilmiş JWT tokenlərin qara siyahısı)
+  - changeSet:
+      id: 008-create-token-blacklist-table
+      author: fazil
+      changes:
+        - createTable:
+            tableName: token_blacklist
+            columns:
+              - column:
+                  name: id
+                  type: BIGSERIAL
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: jti
+                  type: VARCHAR(100)
+                  constraints:
+                    nullable: false
+                    unique: true
+              - column:
+                  name: account_id
+                  type: BIGINT
+                  constraints:
+                    nullable: true
+              - column:
+                  name: expires_at
+                  type: TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: revoked_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+        - createIndex:
+            tableName: token_blacklist
+            indexName: idx_token_blacklist_expires_at
+            columns:
+              - column:
+                  name: expires_at
+
+  # accounts cədvəlinə password_changed_at sütununun əlavə edilməsi
+  - changeSet:
+      id: 008-add-password-changed-at-to-accounts
+      author: fazil
+      changes:
+        - addColumn:
+            tableName: accounts
+            columns:
+              - column:
+                  name: password_changed_at
+                  type: TIMESTAMP
+                  constraints:
+                    nullable: true
+
+  # accounts cədvəlində role sütununun role_id ilə əvəz edilməsi
+  - changeSet:
+      id: 008-replace-role-with-role-id-in-accounts
+      author: fazil
+      changes:
+        - dropColumn:
+            tableName: accounts
+            columnName: role
+        - addColumn:
+            tableName: accounts
+            columns:
+              - column:
+                  name: role_id
+                  type: INT
+                  constraints:
+                    nullable: false
+
+  # auth_tokens cədvəlinin AuthToken entity-sinə uyğunlaşdırılması
+  - changeSet:
+      id: 008-align-auth-tokens-table
+      author: fazil
+      changes:
+        - dropIndex:
+            tableName: auth_tokens
+            indexName: idx_auth_tokens_family_id
+        - renameColumn:
+            tableName: auth_tokens
+            oldColumnName: family_id
+            newColumnName: session_id
+            columnDataType: VARCHAR(36)
+        - addColumn:
+            tableName: auth_tokens
+            columns:
+              - column:
+                  name: issued_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: revoked_at
+                  type: TIMESTAMP
+                  constraints:
+                    nullable: true
+              - column:
+                  name: revoke_reason
+                  type: VARCHAR(30)
+                  constraints:
+                    nullable: true
+        - createIndex:
+            tableName: auth_tokens
+            indexName: idx_auth_token_session
+            columns:
+              - column:
+                  name: session_id
+
+  # token_blacklist cədvəlinin TokenBlacklist entity-sinə uyğunlaşdırılması
+  - changeSet:
+      id: 008-align-token-blacklist-table
+      author: fazil
+      changes:
+        - addNotNullConstraint:
+            tableName: token_blacklist
+            columnName: account_id
+            columnDataType: BIGINT
+        - renameColumn:
+            tableName: token_blacklist
+            oldColumnName: revoked_at
+            newColumnName: blacklisted_at
+            columnDataType: TIMESTAMP
+        - addColumn:
+            tableName: token_blacklist
+            columns:
+              - column:
+                  name: token_type
+                  type: VARCHAR(10)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: reason
+                  type: VARCHAR(30)
+                  constraints:
+                    nullable: false

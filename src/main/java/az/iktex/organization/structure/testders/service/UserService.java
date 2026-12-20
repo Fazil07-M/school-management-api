@@ -1,17 +1,20 @@
 package az.iktex.organization.structure.testders.service;
 
-import az.iktex.organization.structure.testders.dto.request.UserRequest;
 import az.iktex.organization.structure.testders.dto.request.PassportRequest;
-import az.iktex.organization.structure.testders.dto.response.UserResponse;
+import az.iktex.organization.structure.testders.dto.request.UserRequest;
 import az.iktex.organization.structure.testders.dto.response.PassportResponse;
-import az.iktex.organization.structure.testders.entity.User;
+import az.iktex.organization.structure.testders.dto.response.UserResponse;
+import az.iktex.organization.structure.testders.entity.Gender;
 import az.iktex.organization.structure.testders.entity.Passport;
-import az.iktex.organization.structure.testders.mapper.UserMapper;
+import az.iktex.organization.structure.testders.entity.User;
+import az.iktex.organization.structure.testders.enums.ErrorCode;
+import az.iktex.organization.structure.testders.exception.AlreadyExistsException;
+import az.iktex.organization.structure.testders.exception.NotFoundException;
 import az.iktex.organization.structure.testders.mapper.PassportMapper;
-import az.iktex.organization.structure.testders.repository.UserRepository;
+import az.iktex.organization.structure.testders.mapper.UserMapper;
 import az.iktex.organization.structure.testders.repository.PassportRepository;
+import az.iktex.organization.structure.testders.repository.UserRepository;
 
-import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.stereotype.Service;
@@ -34,7 +37,7 @@ public class UserService {
     public UserResponse createUser(UserRequest request) {
 
         if (userRepository.existsByEmail(request.email())) {
-            throw new IllegalStateException("Bu email artıq mövcuddur");
+            throw new AlreadyExistsException(ErrorCode.USER_EMAIL_EXISTS, request.email());
         }
 
         User user = userMapper.toEntity(request);
@@ -49,7 +52,7 @@ public class UserService {
 
         User user = userRepository.findByIdWithPassport(id)
                 .orElseThrow(() ->
-                        new EntityNotFoundException("İstifadəçi tapılmadı"));
+                        new NotFoundException(ErrorCode.USER_NOT_FOUND, id));
 
         return userMapper.toResponse(user);
     }
@@ -59,7 +62,7 @@ public class UserService {
 
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() ->
-                        new EntityNotFoundException("İstifadəçi tapılmadı"));
+                        new NotFoundException(ErrorCode.USER_NOT_FOUND, email));
 
         return userMapper.toResponse(user);
     }
@@ -71,8 +74,7 @@ public class UserService {
     }
 
     // Gender üzrə istifadəçiləri filtrləyir.
-    public List<UserResponse> getUsersByGender(
-            az.iktex.organization.structure.testders.entity.Gender gender) {
+    public List<UserResponse> getUsersByGender(Gender gender) {
 
         return userMapper.toResponseList(
                 userRepository.findByGender(gender));
@@ -91,10 +93,10 @@ public class UserService {
 
         User user = userRepository.findById(id)
                 .orElseThrow(() ->
-                        new EntityNotFoundException("İstifadəçi tapılmadı"));
+                        new NotFoundException(ErrorCode.USER_NOT_FOUND, id));
 
         if (userRepository.existsByEmailAndIdNot(request.email(), id)) {
-            throw new IllegalStateException("Bu email artıq istifadə olunur");
+            throw new AlreadyExistsException(ErrorCode.USER_EMAIL_USED, request.email());
         }
 
         userMapper.updateEntity(request, user);
@@ -108,7 +110,7 @@ public class UserService {
 
         User user = userRepository.findById(id)
                 .orElseThrow(() ->
-                        new EntityNotFoundException("İstifadəçi tapılmadı"));
+                        new NotFoundException(ErrorCode.USER_NOT_FOUND, id));
 
         userRepository.delete(user);
     }
@@ -120,16 +122,15 @@ public class UserService {
 
         User user = userRepository.findByIdWithPassport(userId)
                 .orElseThrow(() ->
-                        new EntityNotFoundException("İstifadəçi tapılmadı"));
+                        new NotFoundException(ErrorCode.USER_NOT_FOUND, userId));
 
         if (user.getPassport() != null) {
-            throw new IllegalStateException(
-                    "İstifadəçinin artıq pasportu var");
+            throw new AlreadyExistsException(ErrorCode.USER_PASSPORT_EXISTS, userId);
         }
 
         if (passportRepository.existsBySerialNumber(request.serialNumber())) {
-            throw new IllegalStateException(
-                    "Bu pasport seriyası artıq mövcuddur");
+            throw new AlreadyExistsException(
+                    ErrorCode.PASSPORT_SERIAL_EXISTS, request.serialNumber());
         }
 
         Passport passport = passportMapper.toEntity(request);
@@ -147,7 +148,7 @@ public class UserService {
         Passport passport = passportRepository
                 .findByUserId(userId)
                 .orElseThrow(() ->
-                        new EntityNotFoundException("Pasport tapılmadı"));
+                        new NotFoundException(ErrorCode.PASSPORT_NOT_FOUND, userId));
 
         return passportMapper.toResponse(passport);
     }
@@ -158,10 +159,10 @@ public class UserService {
 
         User user = userRepository.findByIdWithPassport(userId)
                 .orElseThrow(() ->
-                        new EntityNotFoundException("İstifadəçi tapılmadı"));
+                        new NotFoundException(ErrorCode.USER_NOT_FOUND, userId));
 
         if (user.getPassport() == null) {
-            throw new EntityNotFoundException("Pasport tapılmadı");
+            throw new NotFoundException(ErrorCode.PASSPORT_NOT_FOUND, userId);
         }
 
         user.setPassport(null);
