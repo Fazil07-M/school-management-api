@@ -61,16 +61,27 @@ public class LoggingAspect {
         }
     }
 
-    // Həssas parametrlərin (şifrə, token və s.) loqa düşməsinin qarşısını alır
+    // Həssas parametrlərin (şifrə, token, authorization başlığı və s.) loqa düşməsinin qarşısını alır
     private Object[] maskSensitiveArgs(String[] paramNames, Object[] args) {
         if (args == null || args.length == 0) {
             return args;
         }
         Object[] masked = Arrays.copyOf(args, args.length);
-        if (paramNames != null) {
-            for (int i = 0; i < paramNames.length && i < masked.length; i++) {
-                String name = paramNames[i] == null ? "" : paramNames[i].toLowerCase();
-                if (name.contains("password") || name.contains("secret") || name.contains("token")) {
+        for (int i = 0; i < masked.length; i++) {
+            String name = (paramNames != null && i < paramNames.length && paramNames[i] != null)
+                    ? paramNames[i].toLowerCase()
+                    : "";
+
+            // Parametr adına görə maskalama
+            if (name.contains("password") || name.contains("secret")
+                    || name.contains("token") || name.contains("authorization")) {
+                masked[i] = "***";
+                continue;
+            }
+
+            // Parametr adı əlçatan olmasa belə Bearer token və JWT dəyərlərini maskalayırıq
+            if (masked[i] instanceof String s) {
+                if (s.startsWith("Bearer ") || s.matches("^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$")) {
                     masked[i] = "***";
                 }
             }
