@@ -7,11 +7,13 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.MDC;
 import org.springframework.context.MessageSource;
-import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -19,12 +21,14 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.LocaleResolver;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 
 @Slf4j
@@ -33,10 +37,27 @@ import java.util.Map;
 public class GlobalExceptionHandler {
 
     private final MessageSource messageSource;
+    private final LocaleResolver localeResolver;
 
     @ExceptionHandler(BaseException.class)
     public ResponseEntity<ErrorResponse> handleBaseException(BaseException ex, HttpServletRequest request) {
         return build(request, ex, ex.getErrorCode(), Collections.emptyMap(), ex.getArgs());
+    }
+
+    @ExceptionHandler(BadCredentialsException.class)
+    public ResponseEntity<ErrorResponse> handleBadCredentials(BadCredentialsException ex, HttpServletRequest request) {
+        return build(request, ex, ErrorCode.AUTH_BAD_CREDENTIALS, Collections.emptyMap());
+    }
+
+    @ExceptionHandler(DisabledException.class)
+    public ResponseEntity<ErrorResponse> handleDisabled(DisabledException ex, HttpServletRequest request) {
+        return build(request, ex, ErrorCode.AUTH_ACCOUNT_DISABLED, Collections.emptyMap());
+    }
+
+    // AuthorizationDeniedException (@PreAuthorize) de bura dusur
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ErrorResponse> handleAccessDenied(AccessDeniedException ex, HttpServletRequest request) {
+        return build(request, ex, ErrorCode.AUTH_ACCESS_DENIED, Collections.emptyMap());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -90,16 +111,18 @@ public class GlobalExceptionHandler {
                                                 Map<String, String> errors,
                                                 Object... args) {
         HttpStatus status = errorCode.getStatus();
-        logError(request, ex, errorCode, errors, args);
+        Map<String, String> safeErrors = errors == null ? Collections.emptyMap() : errors;
+        logError(request, ex, errorCode, safeErrors, args);
 
+        Locale locale = localeResolver.resolveLocale(request);
         String key = errorCode.getMessageKey();
-        String message = messageSource.getMessage(key, args, key, LocaleContextHolder.getLocale());
+        String message = messageSource.getMessage(key, args, key, locale);
 
         ErrorResponse body = new ErrorResponse(
                 status.value(),
                 errorCode.getCode(),
                 message,
-                errors,
+                safeErrors,
                 MDC.get("traceId"),
                 LocalDateTime.now()
         );

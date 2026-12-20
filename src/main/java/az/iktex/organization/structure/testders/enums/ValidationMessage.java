@@ -38,6 +38,8 @@ public enum ValidationMessage {
         public static final String DIGITS = "{validation.digits}";
         public static final String PAST_OR_PRESENT = "{validation.pastOrPresent}";
         public static final String SERIAL_NUMBER_PATTERN = "{validation.serialNumber.pattern}";
+        public static final String USERNAME_PATTERN = "{validation.username.pattern}";
+        public static final String PASSWORD_STRONG = "{validation.password.strong}";
 
         private Keys() {
         }
