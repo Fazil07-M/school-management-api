@@ -19,9 +19,31 @@ repositories {
 }
 
 dependencies {
+
+    // Tests
+    testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+
+    testCompileOnly 'org.projectlombok:lombok'
+    testAnnotationProcessor 'org.projectlombok:lombok'
+
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    
     // Spring Boot
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
     implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+
+    // Liquibase
+    implementation 'org.springframework.boot:spring-boot-starter-liquibase'
+
+    // Hibernate Second-Level Cache
+    implementation 'org.hibernate.orm:hibernate-jcache'
+
+    implementation('org.ehcache:ehcache') {
+        capabilities {
+            requireCapability('org.ehcache:ehcache-jakarta')
+        }
+    }
 
     // PostgreSQL
     runtimeOnly 'org.postgresql:postgresql'
@@ -45,6 +67,20 @@ dependencies {
     testAnnotationProcessor 'org.projectlombok:lombok'
 
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
+        // AOP: logging/LoggingAspect üçün
+    implementation 'org.springframework.boot:spring-boot-starter-aspectj'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    // Swagger UI + OpenAPI 3
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.1.1'
+
+        // Security
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+
+    // JWT
+    implementation 'io.jsonwebtoken:jjwt-api:0.12.6'
+    runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.12.6'
+    runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.12.6'
 }
 
 tasks.named('test') {
@@ -56,4 +92,8 @@ tasks.withType(JavaCompile).configureEach {
     options.compilerArgs += [
             '-Amapstruct.verbose=true'
     ]
+
+
+
+
 }
