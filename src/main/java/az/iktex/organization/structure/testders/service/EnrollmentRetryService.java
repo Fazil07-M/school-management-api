@@ -1,15 +1,17 @@
-
 package az.iktex.organization.structure.testders.service;
 
 import az.iktex.organization.structure.testders.dto.response.StudentResponse;
+import az.iktex.organization.structure.testders.enums.ErrorCode;
+import az.iktex.organization.structure.testders.exception.BusinessException;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
-import org.springframework.dao.PessimisticLockingFailureException;
+
 @Service
 @RequiredArgsConstructor
 public class EnrollmentRetryService {
@@ -52,6 +54,6 @@ public class EnrollmentRetryService {
             }
         }
 
-        throw new IllegalStateException("Retry failed");
+        throw new BusinessException(ErrorCode.INTERNAL_ERROR);
     }
 }

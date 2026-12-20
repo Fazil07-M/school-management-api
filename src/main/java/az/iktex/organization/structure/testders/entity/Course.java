@@ -32,8 +32,8 @@ public class Course {
     private String teacher;
 
     @Column(name = "capacity", nullable = false)
-    private Integer capacity = 30;  
-    
+    private Integer capacity = 30;
+
     @ManyToMany(mappedBy = "courses", fetch = FetchType.LAZY)
     private Set<Student> students = new HashSet<>();
 }

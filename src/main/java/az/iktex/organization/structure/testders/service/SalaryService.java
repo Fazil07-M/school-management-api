@@ -1,7 +1,8 @@
-
 package az.iktex.organization.structure.testders.service;
 
 import az.iktex.organization.structure.testders.entity.Employee;
+import az.iktex.organization.structure.testders.enums.ErrorCode;
+import az.iktex.organization.structure.testders.exception.BusinessException;
 
 import lombok.RequiredArgsConstructor;
 
@@ -27,8 +28,7 @@ public class SalaryService {
         BigDecimal newSalary = employee.getSalary().add(increase);
 
         if (newSalary.compareTo(new BigDecimal("10000")) > 0) {
-            throw new IllegalStateException(
-                    "Maaş 10000-dən çox ola bilməz");
+            throw new BusinessException(ErrorCode.EMPLOYEE_SALARY_RANGE);
         }
 
         employee.setSalary(newSalary);

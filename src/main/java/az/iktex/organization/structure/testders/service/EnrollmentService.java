@@ -1,10 +1,12 @@
 package az.iktex.organization.structure.testders.service;
 
 import az.iktex.organization.structure.testders.entity.Course;
+import az.iktex.organization.structure.testders.enums.ErrorCode;
+import az.iktex.organization.structure.testders.exception.BusinessException;
+import az.iktex.organization.structure.testders.exception.NotFoundException;
 import az.iktex.organization.structure.testders.repository.CourseRepository;
 import az.iktex.organization.structure.testders.repository.StudentRepository;
 
-import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.stereotype.Service;
@@ -24,14 +26,14 @@ public class EnrollmentService {
 
         Course course = courseRepository.findById(courseId)
                 .orElseThrow(() ->
-                        new EntityNotFoundException("Kurs tapılmadı"));
+                        new NotFoundException(ErrorCode.COURSE_NOT_FOUND, courseId));
 
         Long enrolledCount =
                 studentRepository.countStudentsByCourseId(courseId);
 
         if (enrolledCount >= course.getCapacity()) {
-            throw new IllegalStateException(
-                    "Kursda boş yer yoxdur");
+            throw new BusinessException(
+                    ErrorCode.COURSE_CAPACITY_FULL, courseId);
         }
     }
 }

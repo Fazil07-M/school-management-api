@@ -1,4 +1,3 @@
-
 package az.iktex.organization.structure.testders.service;
 
 import az.iktex.organization.structure.testders.dto.request.EmployeeRequest;
@@ -6,11 +5,14 @@ import az.iktex.organization.structure.testders.dto.response.EmployeeResponse;
 import az.iktex.organization.structure.testders.entity.AuditStatus;
 import az.iktex.organization.structure.testders.entity.Department;
 import az.iktex.organization.structure.testders.entity.Employee;
+import az.iktex.organization.structure.testders.enums.ErrorCode;
+import az.iktex.organization.structure.testders.exception.AlreadyExistsException;
+import az.iktex.organization.structure.testders.exception.InvalidRequestException;
+import az.iktex.organization.structure.testders.exception.NotFoundException;
 import az.iktex.organization.structure.testders.mapper.EmployeeMapper;
 import az.iktex.organization.structure.testders.repository.DepartmentRepository;
 import az.iktex.organization.structure.testders.repository.EmployeeRepository;
 
-import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.stereotype.Service;
@@ -37,13 +39,13 @@ public class EmployeeService {
 
         Department department = departmentRepository.findById(request.departmentId())
                 .orElseThrow(() ->
-                        new EntityNotFoundException("Şöbə tapılmadı"));
+                        new NotFoundException(ErrorCode.DEPARTMENT_NOT_FOUND, request.departmentId()));
 
         if (employeeRepository.existsByNameAndSurnameAndDepartmentId(
                 request.name(), request.surname(), request.departmentId())) {
 
-            throw new IllegalStateException(
-                    "Bu adda işçi artıq həmin şöbədə mövcuddur");
+            throw new AlreadyExistsException(
+                    ErrorCode.EMPLOYEE_ALREADY_EXISTS, request.name(), request.surname());
         }
 
         Employee employee = employeeMapper.toEntity(request);
@@ -59,7 +61,7 @@ public class EmployeeService {
 
         Employee employee = employeeRepository.findByIdWithDepartment(id)
                 .orElseThrow(() ->
-                        new EntityNotFoundException("İşçi tapılmadı"));
+                        new NotFoundException(ErrorCode.EMPLOYEE_NOT_FOUND, id));
 
         return employeeMapper.toResponse(employee);
     }
@@ -75,7 +77,7 @@ public class EmployeeService {
     public List<EmployeeResponse> getEmployeesByDepartment(Long departmentId) {
 
         if (!departmentRepository.existsById(departmentId)) {
-            throw new EntityNotFoundException("Şöbə tapılmadı");
+            throw new NotFoundException(ErrorCode.DEPARTMENT_NOT_FOUND, departmentId);
         }
 
         return employeeMapper.toResponseList(
@@ -87,13 +89,11 @@ public class EmployeeService {
             BigDecimal minSalary, BigDecimal maxSalary) {
 
         if (minSalary == null || maxSalary == null) {
-            throw new IllegalArgumentException(
-                    "Maaş dəyərləri boş ola bilməz");
+            throw new InvalidRequestException(ErrorCode.EMPLOYEE_SALARY_RANGE);
         }
 
         if (minSalary.compareTo(maxSalary) > 0) {
-            throw new IllegalArgumentException(
-                    "Minimum maaş maksimum maaşdan böyük ola bilməz");
+            throw new InvalidRequestException(ErrorCode.EMPLOYEE_SALARY_RANGE);
         }
 
         return employeeMapper.toResponseList(
@@ -117,12 +117,11 @@ public class EmployeeService {
 
         Employee employee = employeeRepository.findById(id)
                 .orElseThrow(() ->
-                        new EntityNotFoundException("İşçi tapılmadı"));
+                        new NotFoundException(ErrorCode.EMPLOYEE_NOT_FOUND, id));
         System.out.println(
                 "THREAD: " + Thread.currentThread().getName()
                 + " | READ SALARY: " + employee.getSalary()
         );
-
 
         sleep(delayMs);
         System.out.println(
@@ -141,7 +140,7 @@ public class EmployeeService {
 
         Employee employee = employeeRepository.findById(id)
                 .orElseThrow(() ->
-                        new EntityNotFoundException("İşçi tapılmadı"));
+                        new NotFoundException(ErrorCode.EMPLOYEE_NOT_FOUND, id));
 
         sleep(delayMs);
 
@@ -156,11 +155,11 @@ public class EmployeeService {
 
         Employee employee = employeeRepository.findById(id)
                 .orElseThrow(() ->
-                        new EntityNotFoundException("İşçi tapılmadı"));
+                        new NotFoundException(ErrorCode.EMPLOYEE_NOT_FOUND, id));
 
         Department department = departmentRepository.findById(request.departmentId())
                 .orElseThrow(() ->
-                        new EntityNotFoundException("Şöbə tapılmadı"));
+                        new NotFoundException(ErrorCode.DEPARTMENT_NOT_FOUND, request.departmentId()));
 
         if (employeeRepository.existsByNameAndSurnameAndDepartmentId(
                 request.name(), request.surname(), request.departmentId())
@@ -168,8 +167,8 @@ public class EmployeeService {
                 || !employee.getSurname().equals(request.surname())
                 || !employee.getDepartment().getId().equals(request.departmentId()))) {
 
-            throw new IllegalStateException(
-                    "Bu adda işçi artıq həmin şöbədə mövcuddur");
+            throw new AlreadyExistsException(
+                    ErrorCode.EMPLOYEE_ALREADY_EXISTS, request.name(), request.surname());
         }
 
         employeeMapper.updateEntity(request, employee);
@@ -184,7 +183,7 @@ public class EmployeeService {
 
         Employee employee = employeeRepository.findById(id)
                 .orElseThrow(() ->
-                        new EntityNotFoundException("İşçi tapılmadı"));
+                        new NotFoundException(ErrorCode.EMPLOYEE_NOT_FOUND, id));
 
         employeeRepository.delete(employee);
     }
@@ -199,11 +198,11 @@ public class EmployeeService {
         try {
             Employee employee = employeeRepository.findById(employeeId)
                     .orElseThrow(() ->
-                            new EntityNotFoundException("İşçi tapılmadı"));
+                            new NotFoundException(ErrorCode.EMPLOYEE_NOT_FOUND, employeeId));
 
             Department department = departmentRepository.findById(departmentId)
                     .orElseThrow(() ->
-                            new EntityNotFoundException("Şöbə tapılmadı"));
+                            new NotFoundException(ErrorCode.DEPARTMENT_NOT_FOUND, departmentId));
 
             employee.setDepartment(department);
 
@@ -239,8 +238,7 @@ public class EmployeeService {
             Thread.sleep(delayMs);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new IllegalStateException(
-                    "Gözləmə zamanı xəta baş verdi", e);
+            throw new IllegalStateException(e);
         }
     }
 }

@@ -2,16 +2,20 @@ package az.iktex.organization.structure.testders.service;
 
 import az.iktex.organization.structure.testders.dto.request.StudentRequest;
 import az.iktex.organization.structure.testders.dto.response.StudentResponse;
-import az.iktex.organization.structure.testders.entity.Student;
 import az.iktex.organization.structure.testders.entity.Course;
+import az.iktex.organization.structure.testders.entity.Student;
+import az.iktex.organization.structure.testders.enums.ErrorCode;
+import az.iktex.organization.structure.testders.exception.AlreadyExistsException;
+import az.iktex.organization.structure.testders.exception.BusinessException;
+import az.iktex.organization.structure.testders.exception.NotFoundException;
 import az.iktex.organization.structure.testders.mapper.StudentMapper;
-import az.iktex.organization.structure.testders.repository.StudentRepository;
 import az.iktex.organization.structure.testders.repository.CourseRepository;
+import az.iktex.organization.structure.testders.repository.StudentRepository;
 
-import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -25,7 +29,7 @@ public class StudentService {
     private final CourseRepository courseRepository;
     private final StudentMapper studentMapper;
     private final EnrollmentService enrollmentService;
-    
+
     // Yeni tələbə yaradır.
     @Transactional
     public StudentResponse createStudent(StudentRequest request) {
@@ -42,7 +46,7 @@ public class StudentService {
 
         Student student = studentRepository.findByIdWithCourses(id)
                 .orElseThrow(() ->
-                        new EntityNotFoundException("Tələbə tapılmadı"));
+                        new NotFoundException(ErrorCode.STUDENT_NOT_FOUND, id));
 
         return studentMapper.toDetailResponse(student);
     }
@@ -73,15 +77,14 @@ public class StudentService {
 
         Student student = studentRepository.findByIdWithCourses(studentId)
                 .orElseThrow(() ->
-                        new EntityNotFoundException("Tələbə tapılmadı"));
+                        new NotFoundException(ErrorCode.STUDENT_NOT_FOUND, studentId));
 
         Course course = courseRepository.findById(courseId)
                 .orElseThrow(() ->
-                        new EntityNotFoundException("Kurs tapılmadı"));
+                        new NotFoundException(ErrorCode.COURSE_NOT_FOUND, courseId));
 
         if (student.getCourses().contains(course)) {
-            throw new IllegalStateException(
-                    "Tələbə artıq bu kursa yazılıb");
+            throw new AlreadyExistsException(ErrorCode.STUDENT_ALREADY_ENROLLED, studentId, courseId);
         }
 
         enrollmentService.reserveSeat(courseId);
@@ -97,15 +100,14 @@ public class StudentService {
 
         Student student = studentRepository.findByIdWithCourses(studentId)
                 .orElseThrow(() ->
-                        new EntityNotFoundException("Tələbə tapılmadı"));
+                        new NotFoundException(ErrorCode.STUDENT_NOT_FOUND, studentId));
 
         Course course = courseRepository.findById(courseId)
                 .orElseThrow(() ->
-                        new EntityNotFoundException("Kurs tapılmadı"));
+                        new NotFoundException(ErrorCode.COURSE_NOT_FOUND, courseId));
 
         if (!student.getCourses().contains(course)) {
-            throw new IllegalStateException(
-                    "Tələbə bu kursa yazılmayıb");
+            throw new NotFoundException(ErrorCode.STUDENT_NOT_ENROLLED, studentId, courseId);
         }
 
         student.removeCourse(course);
@@ -119,7 +121,7 @@ public class StudentService {
 
         Student student = studentRepository.findById(id)
                 .orElseThrow(() ->
-                        new EntityNotFoundException("Tələbə tapılmadı"));
+                        new NotFoundException(ErrorCode.STUDENT_NOT_FOUND, id));
 
         studentMapper.updateEntity(request, student);
 
@@ -138,14 +140,15 @@ public class StudentService {
 
         Student student = studentRepository.findByIdWithCourses(id)
                 .orElseThrow(() ->
-                        new EntityNotFoundException("Tələbə tapılmadı"));
+                        new NotFoundException(ErrorCode.STUDENT_NOT_FOUND, id));
 
         student.getCourses().clear();
 
         studentRepository.delete(student);
     }
 
-    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
+    // REPEATABLE_READ izolyasiyası ilə tələbəni kursa yazır.
+    @Transactional(isolation = Isolation.REPEATABLE_READ)
     public StudentResponse enrollWithRepeatableRead(
             Long studentId,
             Long courseId,
@@ -153,22 +156,21 @@ public class StudentService {
 
         Student student = studentRepository.findByIdWithCourses(studentId)
                 .orElseThrow(() ->
-                        new EntityNotFoundException("Tələbə tapılmadı"));
+                        new NotFoundException(ErrorCode.STUDENT_NOT_FOUND, studentId));
 
         Course course = courseRepository.findById(courseId)
                 .orElseThrow(() ->
-                        new EntityNotFoundException("Kurs tapılmadı"));
+                        new NotFoundException(ErrorCode.COURSE_NOT_FOUND, courseId));
 
         if (student.getCourses().contains(course)) {
-            throw new IllegalStateException(
-                    "Tələbə artıq bu kursa yazılıb");
+            throw new AlreadyExistsException(ErrorCode.STUDENT_ALREADY_ENROLLED, studentId, courseId);
         }
 
         Long enrolledCount =
                 studentRepository.countStudentsByCourseId(courseId);
 
         if (enrolledCount >= course.getCapacity()) {
-            throw new IllegalStateException("Kursda boş yer yoxdur");
+            throw new BusinessException(ErrorCode.COURSE_CAPACITY_FULL, courseId);
         }
 
         try {
@@ -183,7 +185,8 @@ public class StudentService {
         return studentMapper.toDetailResponse(student);
     }
 
-    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.SERIALIZABLE)
+    // SERIALIZABLE izolyasiyası ilə tələbəni kursa yazır.
+    @Transactional(isolation = Isolation.SERIALIZABLE)
     public StudentResponse enrollWithSerializable(
             Long studentId,
             Long courseId,
@@ -191,22 +194,21 @@ public class StudentService {
 
         Student student = studentRepository.findByIdWithCourses(studentId)
                 .orElseThrow(() ->
-                        new EntityNotFoundException("Tələbə tapılmadı"));
+                        new NotFoundException(ErrorCode.STUDENT_NOT_FOUND, studentId));
 
         Course course = courseRepository.findById(courseId)
                 .orElseThrow(() ->
-                        new EntityNotFoundException("Kurs tapılmadı"));
+                        new NotFoundException(ErrorCode.COURSE_NOT_FOUND, courseId));
 
         if (student.getCourses().contains(course)) {
-            throw new IllegalStateException(
-                    "Tələbə artıq bu kursa yazılıb");
+            throw new AlreadyExistsException(ErrorCode.STUDENT_ALREADY_ENROLLED, studentId, courseId);
         }
 
         Long enrolledCount =
                 studentRepository.countStudentsByCourseId(courseId);
 
         if (enrolledCount >= course.getCapacity()) {
-            throw new IllegalStateException("Kursda boş yer yoxdur");
+            throw new BusinessException(ErrorCode.COURSE_CAPACITY_FULL, courseId);
         }
 
         try {
@@ -219,5 +221,5 @@ public class StudentService {
         student.addCourse(course);
 
         return studentMapper.toDetailResponse(student);
-    }    
+    }
 }

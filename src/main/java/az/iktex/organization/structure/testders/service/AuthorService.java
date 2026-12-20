@@ -1,18 +1,15 @@
-
 package az.iktex.organization.structure.testders.service;
 
 import az.iktex.organization.structure.testders.dto.request.AuthorRequest;
 import az.iktex.organization.structure.testders.dto.response.AuthorResponse;
 import az.iktex.organization.structure.testders.dto.response.BookResponse;
-
 import az.iktex.organization.structure.testders.entity.Author;
-
+import az.iktex.organization.structure.testders.enums.ErrorCode;
+import az.iktex.organization.structure.testders.exception.NotFoundException;
 import az.iktex.organization.structure.testders.mapper.AuthorMapper;
 import az.iktex.organization.structure.testders.mapper.BookMapper;
-
 import az.iktex.organization.structure.testders.repository.AuthorRepository;
 
-import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.stereotype.Service;
@@ -45,7 +42,7 @@ public class AuthorService {
 
         Author author = authorRepository.findById(id)
                 .orElseThrow(() ->
-                        new EntityNotFoundException("Müəllif tapılmadı"));
+                        new NotFoundException(ErrorCode.AUTHOR_NOT_FOUND, id));
 
         return authorMapper.toResponse(author);
     }
@@ -75,7 +72,7 @@ public class AuthorService {
 
         Author author = authorRepository.findByIdWithBooks(authorId)
                 .orElseThrow(() ->
-                        new EntityNotFoundException("Müəllif tapılmadı"));
+                        new NotFoundException(ErrorCode.AUTHOR_NOT_FOUND, authorId));
 
         return author.getAuthorBooks().stream()
                 .map(authorBook ->
@@ -89,7 +86,7 @@ public class AuthorService {
 
         Author author = authorRepository.findById(id)
                 .orElseThrow(() ->
-                        new EntityNotFoundException("Müəllif tapılmadı"));
+                        new NotFoundException(ErrorCode.AUTHOR_NOT_FOUND, id));
 
         authorMapper.updateEntity(request, author);
 
@@ -102,7 +99,7 @@ public class AuthorService {
 
         Author author = authorRepository.findById(id)
                 .orElseThrow(() ->
-                        new EntityNotFoundException("Müəllif tapılmadı"));
+                        new NotFoundException(ErrorCode.AUTHOR_NOT_FOUND, id));
 
         authorRepository.delete(author);
     }

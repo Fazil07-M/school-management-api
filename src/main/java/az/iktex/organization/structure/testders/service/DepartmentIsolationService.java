@@ -54,7 +54,7 @@ public class DepartmentIsolationService {
             Thread.sleep(delayMs);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new IllegalStateException("Gözləmə zamanı xəta baş verdi", e);
+            throw new IllegalStateException(e);
         }
     }
-    }
+}

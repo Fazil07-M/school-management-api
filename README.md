@@ -130,3 +130,29 @@ Windows:
 
 ```bash
 .\gradlew.bat
+
+## 9. Exception Handling, Validasiya, i18n, Trace ID və Swagger UI
+
+Layihəyə mərkəzləşdirilmiş xəta idarəetməsi, çoxdilli dəstək (i18n), sorğu izləmə (Trace ID), aspekt əsaslı loglama və OpenAPI (Swagger UI) sənədləşməsi əlavə edilmişdir.
+
+### Exception Handling və Error Codes
+- `GlobalExceptionHandler` vasitəsilə bütün xətalar vahid `ErrorResponse` formatında qaytarılır (`status`, `code`, `message`, `errors`, `traceId`, `timestamp`).
+- `ErrorCode` enum və xüsusi exception iyerarxiyası (`BaseException`, `NotFoundException`, `AlreadyExistsException`, `BusinessException`, `InvalidRequestException`) tətbiq edilmişdir.
+- Service qatındakı bütün xam mətnli exception-lar ləğv edilmişdir.
+
+### Beynəlxalqlaşdırma (i18n)
+- `Accept-Language` başlığına uyğun olaraq xəta mesajları 3 dildə qaytarılır:
+  - `az` — Azərbaycan dili (susmaya görə)
+  - `eng` — İngilis dili
+  - `rus` — Rus dili
+
+### Validasiya
+- Request DTO-lar üzərində Jakarta Validation və xüsusi `@AzPhoneNumber` validatoru (`+994 XX XXX XX XX` formatı) tətbiq edilmişdir.
+
+### Trace ID və Loglama
+- `TraceIdFilter` hər sorğu üçün unikal `X-Trace-Id` yaradır (və ya gələn başlıqdan götürür) və həm cavab başlığına, həm də MDC kontekstinə əlavə edir.
+- `LoggingAspect` controller və xəta axınlarını `logs/app.log` faylına qeyd edir.
+
+### Swagger UI (OpenAPI)
+Tətbiq işə düşdükdən sonra API sənədləşməsinə və test etməyə aşağıdakı ünvandan daxil olmaq olar:
+- `http://localhost:8080/test-demo/swagger-ui.html`
